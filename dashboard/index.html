@@ -1,0 +1,1038 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hybrid IoT Security Dashboard</title>
+  <style>
+    :root {
+      --bg: #eef4fb;
+      --surface: #ffffff;
+      --ink: #142033;
+      --muted: #5f7394;
+      --line: #c8d7ec;
+      --teal: #1f9d8b;
+      --red: #d95c5c;
+      --yellow: #ffd166;
+      --green: #2d9d78;
+      --header: #ffffff;
+      --table-head: #edf3fb;
+      --button-bg: #1f9d8b;
+      --button-ink: #e8ecf4;
+      --shadow: rgba(23, 59, 109, 0.10);
+      --row-hover: #e7f0fb;
+    }
+    html[data-theme="dark"] {
+      --bg: #0b1020;
+      --surface: #131a30;
+      --ink: #e8ecf4;
+      --muted: #8fa0c4;
+      --line: #26345e;
+      --teal: #1f9d8b;
+      --red: #ff7b7b;
+      --yellow: #ffd166;
+      --green: #73e2a7;
+      --header: #131a30;
+      --table-head: #0f1529;
+      --button-bg: #1f9d8b;
+      --button-ink: #e8ecf4;
+      --shadow: rgba(0, 0, 0, 0.28);
+      --row-hover: #182240;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Arial, Helvetica, sans-serif;
+    }
+    header {
+      background: linear-gradient(135deg, #1f9d8b, #173b6d);
+      border-bottom: 1px solid var(--line);
+      padding: 20px;
+    }
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: flex-start;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 26px;
+      line-height: 1.25;
+    }
+    .subhead {
+      color: #d8e4f6;
+      margin: 0;
+      font-size: 14px;
+    }
+    .theme-toggle {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--button-bg);
+      color: var(--button-ink);
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 700;
+      min-width: 132px;
+      padding: 10px 12px;
+    }
+    .theme-toggle:focus-visible {
+      outline: 3px solid var(--teal);
+      outline-offset: 2px;
+    }
+    main {
+      width: min(1180px, calc(100% - 28px));
+      margin: 18px auto 32px;
+    }
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 14px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .metric,
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 8px 20px var(--shadow);
+    }
+    .metric {
+      padding: 14px;
+      min-height: 94px;
+    }
+    .metric span {
+      display: block;
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+    .metric strong { font-size: 30px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .panel {
+      padding: 14px;
+      min-width: 0;
+    }
+    .panel h2 {
+      margin: 0 0 12px;
+      font-size: 18px;
+    }
+    .panel-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .panel-head h2 {
+      margin: 0;
+      font-size: clamp(16px, 1.6vw, 18px);
+      line-height: 1.3;
+    }
+    .panel-action {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: transparent;
+      color: var(--ink);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 12px;
+    }
+    .panel-action:hover {
+      background: var(--row-hover);
+    }
+    .panel-action:focus-visible {
+      outline: 3px solid var(--teal);
+      outline-offset: 2px;
+    }
+    .chart-box { height: 270px; }
+    .chart-box canvas {
+      display: block;
+      height: 100%;
+      width: 100%;
+    }
+    .timeline-panel {
+      position: relative;
+    }
+    .timeline-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 2.35fr) minmax(220px, 0.78fr);
+      gap: 14px;
+      align-items: stretch;
+    }
+    .timeline-chart-box {
+      position: relative;
+      min-height: 270px;
+    }
+    .chart-tooltip {
+      position: absolute;
+      z-index: 4;
+      min-width: 180px;
+      max-width: min(280px, calc(100% - 18px));
+      background: color-mix(in srgb, var(--surface) 94%, #0b1020 6%);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      box-shadow: 0 14px 32px var(--shadow);
+      color: var(--ink);
+      font-size: 12px;
+      line-height: 1.45;
+      padding: 10px 12px;
+      pointer-events: none;
+      transform: translate(-50%, calc(-100% - 14px));
+      white-space: normal;
+      overflow-wrap: break-word;
+      word-break: normal;
+    }
+    .chart-tooltip[hidden] {
+      display: none;
+    }
+    .tooltip-label {
+      color: var(--muted);
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .tooltip-value {
+      display: block;
+      font-size: clamp(15px, 1.4vw, 18px);
+      font-weight: 700;
+      margin-bottom: 6px;
+      white-space: nowrap;
+      overflow-wrap: normal;
+      word-break: normal;
+    }
+    .tooltip-meta {
+      color: var(--muted);
+      display: block;
+      overflow-wrap: break-word;
+      word-break: normal;
+    }
+    .timeline-side {
+      background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 92%, var(--teal) 8%), var(--surface));
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      display: grid;
+      gap: 10px;
+      min-width: 0;
+      padding: 12px;
+    }
+    .timeline-side h3 {
+      margin: 0;
+      font-size: 15px;
+    }
+    .timeline-side p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .timeline-stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .timeline-stat {
+      background: color-mix(in srgb, var(--surface) 92%, var(--line) 8%);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      min-height: 72px;
+      min-width: 0;
+      overflow: hidden;
+      padding: 10px;
+    }
+    .timeline-stat span {
+      color: var(--muted);
+      display: block;
+      font-size: 11px;
+      line-height: 1.35;
+      margin-bottom: 6px;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .timeline-stat strong {
+      display: block;
+      font-size: clamp(14px, 1.3vw, 19px);
+      line-height: 1.25;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .timeline-stat small {
+      color: var(--muted);
+      display: block;
+      font-size: 11px;
+      line-height: 1.35;
+      margin-top: 4px;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .timeline-event {
+      border-top: 1px solid var(--line);
+      padding-top: 10px;
+      min-width: 0;
+    }
+    .timeline-event strong {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 6px;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .timeline-event p,
+    .tooltip-meta {
+      overflow-wrap: break-word;
+      word-break: normal;
+    }
+    .timeline-panel:fullscreen,
+    .timeline-panel:-webkit-full-screen {
+      background: var(--bg);
+      padding: 18px;
+      width: 100%;
+      height: 100%;
+      overflow: auto;
+    }
+    .timeline-panel:fullscreen .timeline-layout,
+    .timeline-panel:-webkit-full-screen .timeline-layout {
+      grid-template-columns: minmax(0, 3fr) minmax(280px, 0.72fr);
+      min-height: calc(100vh - 90px);
+    }
+    .timeline-panel:fullscreen .timeline-chart-box,
+    .timeline-panel:-webkit-full-screen .timeline-chart-box {
+      min-height: calc(100vh - 140px);
+    }
+    .table-wrap {
+      overflow-x: auto;
+      max-height: 320px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 620px;
+      font-size: 13px;
+    }
+    th,
+    td {
+      padding: 9px 8px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+    tbody tr:hover {
+      background: var(--row-hover);
+    }
+    th {
+      color: var(--muted);
+      font-weight: 700;
+      background: var(--table-head);
+      position: sticky;
+      top: 0;
+    }
+    .badge {
+      display: inline-block;
+      border-radius: 8px;
+      padding: 3px 7px;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .LOW { background: var(--green); }
+    .MEDIUM { background: var(--yellow); color: #111827; }
+    .HIGH { background: #ff9f43; color: #111827; }
+    .CRITICAL { background: var(--red); }
+    @media (max-width: 850px) {
+      .summary,
+      .grid { grid-template-columns: 1fr; }
+      h1 { font-size: 22px; }
+      .header-row {
+        align-items: stretch;
+        flex-direction: column;
+      }
+      .theme-toggle {
+        width: 100%;
+      }
+      .status-bar {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+      .timeline-layout {
+        grid-template-columns: 1fr;
+      }
+      .timeline-stat-grid {
+        grid-template-columns: 1fr;
+      }
+      .panel-action {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-row">
+      <div>
+        <h1>Hybrid Edge IoT Intrusion Detection Dashboard</h1>
+        <p class="subhead">IDS, prevention, honeypot deception, and live monitoring</p>
+      </div>
+      <button class="theme-toggle" id="themeToggle" type="button">Theme: System</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="status-bar">
+      <span id="apiStatus">Checking backend...</span>
+      <span id="lastUpdated">Last updated: never</span>
+    </div>
+
+    <section class="summary">
+      <div class="metric"><span>Total Alerts</span><strong id="totalAlerts">0</strong></div>
+      <div class="metric"><span>Honeypot Hits</span><strong id="honeypotHits">0</strong></div>
+      <div class="metric"><span>Average Trust</span><strong id="avgTrust">100</strong></div>
+      <div class="metric"><span>Critical Clients</span><strong id="criticalClients">0</strong></div>
+    </section>
+
+    <section class="grid">
+      <div class="panel timeline-panel" id="trustPanel">
+          <div class="panel-head">
+            <h2>Trust Score Timeline</h2>
+            <button class="panel-action" data-fullscreen-target="trustPanel" type="button">Fullscreen</button>
+          </div>
+          <div class="timeline-layout">
+            <div class="chart-box timeline-chart-box">
+              <canvas id="trustChart"></canvas>
+              <div class="chart-tooltip" id="trustTooltip" hidden></div>
+            </div>
+            <aside class="timeline-side" id="trustSide"></aside>
+          </div>
+      </div>
+      <div class="panel timeline-panel" id="temperaturePanel">
+          <div class="panel-head">
+            <h2>Temperature Timeline</h2>
+            <button class="panel-action" data-fullscreen-target="temperaturePanel" type="button">Fullscreen</button>
+          </div>
+          <div class="timeline-layout">
+            <div class="chart-box timeline-chart-box">
+              <canvas id="temperatureChart"></canvas>
+              <div class="chart-tooltip" id="temperatureTooltip" hidden></div>
+            </div>
+            <aside class="timeline-side" id="temperatureSide"></aside>
+          </div>
+      </div>
+      <div class="panel">
+        <h2>Recent IDS Alerts</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th><th>Client</th><th>Event</th><th>Trust</th>
+                <th>Severity</th><th>Action</th><th>Reason</th>
+              </tr>
+            </thead>
+            <tbody id="alertsBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Honeypot Logs</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Time</th><th>Attacker</th><th>Method</th><th>Path</th><th>Payload</th></tr>
+            </thead>
+            <tbody id="honeypotBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const themeModes = ["system", "light", "dark"];
+    const themeLabels = {
+      system: "Theme: System",
+      light: "Theme: Light",
+      dark: "Theme: Dark"
+    };
+    const savedTheme = localStorage.getItem("dashboardTheme");
+    const apiCandidates = buildApiCandidates();
+    let currentTheme = themeModes.includes(savedTheme) ? savedTheme : "system";
+    let apiBase = "";
+    let resizeRefreshQueued = false;
+    const timelineState = {
+      trustChart: { activeIndex: null, points: [], data: [] },
+      temperatureChart: { activeIndex: null, points: [], data: [] }
+    };
+    const timelineConfigs = {
+      trustChart: {
+        tooltipId: "trustTooltip",
+        sideId: "trustSide",
+        color: "#00897b",
+        emptyLabel: "No trust data yet",
+        unit: "",
+        title: "Current trust posture"
+      },
+      temperatureChart: {
+        tooltipId: "temperatureTooltip",
+        sideId: "temperatureSide",
+        color: "#d32f2f",
+        emptyLabel: "No temperature data yet",
+        unit: "°C",
+        title: "Current temperature posture"
+      }
+    };
+
+    function systemTheme() {
+      return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+
+    function applyTheme(mode) {
+      const resolvedTheme = mode === "system" ? systemTheme() : mode;
+      document.documentElement.dataset.theme = resolvedTheme;
+      document.getElementById("themeToggle").textContent = themeLabels[mode];
+      localStorage.setItem("dashboardTheme", mode);
+    }
+
+    function cycleTheme() {
+      const nextIndex = (themeModes.indexOf(currentTheme) + 1) % themeModes.length;
+      currentTheme = themeModes[nextIndex];
+      applyTheme(currentTheme);
+    }
+
+    function text(value) {
+      return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
+      }[char]));
+    }
+
+    function buildApiCandidates() {
+      const candidates = [];
+      const addCandidate = value => {
+        if (!candidates.includes(value)) candidates.push(value);
+      };
+
+      if (location.protocol === "http:" || location.protocol === "https:") {
+        addCandidate(location.origin);
+
+        const sameHostPort8000 = `${location.protocol}//${location.hostname}:8000`;
+        addCandidate(sameHostPort8000);
+      }
+
+      addCandidate("http://127.0.0.1:8000");
+      addCandidate("http://localhost:8000");
+      return candidates;
+    }
+
+    function numericOrNull(value) {
+      const parsed = Number(value);
+      return Number.isFinite(parsed) ? parsed : null;
+    }
+
+    function temperatureForTimeline(row) {
+      const timelineValue = numericOrNull(row.timeline_temperature);
+      if (timelineValue !== null) return timelineValue;
+      const injected = numericOrNull(row.submitted_temperature);
+      if (injected !== null) return injected;
+      return numericOrNull(row.temperature);
+    }
+
+    async function getJson(path) {
+      const targets = apiBase ? [apiBase] : apiCandidates;
+      let lastError = null;
+
+      for (const candidate of targets) {
+        const url = `${candidate}${path}`;
+        try {
+          const response = await fetch(url);
+          if (!response.ok) {
+            throw new Error(`${path} failed (${response.status})`);
+          }
+          apiBase = candidate;
+          return response.json();
+        } catch (error) {
+          lastError = error;
+        }
+      }
+
+      throw lastError || new Error(`${path} failed`);
+    }
+
+    function alpha(hex, opacity) {
+      const value = hex.replace("#", "");
+      const expanded = value.length === 3
+        ? value.split("").map(char => char + char).join("")
+        : value;
+      const red = parseInt(expanded.slice(0, 2), 16);
+      const green = parseInt(expanded.slice(2, 4), 16);
+      const blue = parseInt(expanded.slice(4, 6), 16);
+      return `rgba(${red}, ${green}, ${blue}, ${opacity})`;
+    }
+
+    function formatTimestamp(value) {
+      if (!value) return "Unknown time";
+      const parsed = new Date(value.replace(" ", "T"));
+      return Number.isNaN(parsed.getTime()) ? String(value) : parsed.toLocaleString();
+    }
+
+    function formatValue(value, unit = "", digits = 0) {
+      if (value === null || value === undefined || Number.isNaN(value)) return "--";
+      return `${Number(value).toFixed(digits)}${unit}`;
+    }
+
+    function trustStatus(value) {
+      if (value === null) return "Unknown";
+      if (value >= 80) return "Stable";
+      if (value >= 50) return "Watch";
+      return "Risky";
+    }
+
+    function temperatureStatus(delta) {
+      if (delta === null) return "Unknown";
+      if (Math.abs(delta) < 3) return "Normal";
+      if (Math.abs(delta) < 10) return "Elevated";
+      return "Unusual spike";
+    }
+
+    function setTooltip(canvasId, point) {
+      const config = timelineConfigs[canvasId];
+      const tooltip = document.getElementById(config.tooltipId);
+      const chartBox = tooltip.parentElement;
+      if (!point) {
+        tooltip.hidden = true;
+        return;
+      }
+
+      const valueDigits = canvasId === "temperatureChart" ? 1 : 0;
+      tooltip.innerHTML = `
+        <span class="tooltip-label">${text(formatTimestamp(point.timestamp))}</span>
+        <span class="tooltip-value">${text(formatValue(point.value, config.unit, valueDigits))}</span>
+        <span class="tooltip-meta">${text(point.event_type || "Event")} • ${text(point.severity || "Unknown severity")}</span>
+      `;
+      tooltip.hidden = false;
+
+      const horizontalPadding = 12;
+      const tooltipWidth = tooltip.offsetWidth || 220;
+      const minLeft = (tooltipWidth / 2) + horizontalPadding;
+      const maxLeft = chartBox.clientWidth - (tooltipWidth / 2) - horizontalPadding;
+      const clampedLeft = Math.min(Math.max(point.x, minLeft), Math.max(minLeft, maxLeft));
+
+      tooltip.style.left = `${clampedLeft}px`;
+      tooltip.style.top = `${point.y}px`;
+    }
+
+    function renderTimelineSide(canvasId) {
+      const config = timelineConfigs[canvasId];
+      const state = timelineState[canvasId];
+      const side = document.getElementById(config.sideId);
+      const latest = state.data[state.data.length - 1] || null;
+      const activeIndex = state.activeIndex !== null && state.data[state.activeIndex]
+        ? state.activeIndex
+        : null;
+      const active = activeIndex === null ? latest : state.data[activeIndex];
+
+      if (!latest || !active) {
+        side.innerHTML = `
+          <h3>${text(config.title)}</h3>
+          <p>No timeline data available yet.</p>
+        `;
+        return;
+      }
+
+      if (canvasId === "trustChart") {
+        const previous = activeIndex !== null && activeIndex > 0
+          ? state.data[activeIndex - 1]
+          : state.data[state.data.length - 2] || null;
+        const delta = previous ? active.value - previous.value : 0;
+        side.innerHTML = `
+          <h3>${text(config.title)}</h3>
+          <p>Hover any bullet to inspect the event that pushed trust up or down.</p>
+          <div class="timeline-stat-grid">
+            <div class="timeline-stat">
+              <span>Current trust score</span>
+              <strong>${text(formatValue(active.value))}</strong>
+              <small>${text(trustStatus(active.value))}</small>
+            </div>
+            <div class="timeline-stat">
+              <span>Movement</span>
+              <strong>${text(`${delta >= 0 ? "+" : ""}${formatValue(delta)}`)}</strong>
+              <small>vs previous point</small>
+            </div>
+            <div class="timeline-stat">
+              <span>Severity</span>
+              <strong>${text(active.severity || "Unknown")}</strong>
+              <small>${text(active.event_type || "No event label")}</small>
+            </div>
+            <div class="timeline-stat">
+              <span>Latest time</span>
+              <strong>${text(formatTimestamp(active.timestamp))}</strong>
+              <small>${text(activeIndex === null ? "Most recent reading" : "Hovered point")}</small>
+            </div>
+          </div>
+          <div class="timeline-event">
+            <strong>${text(active.event_type || "No event label")}</strong>
+            <p>Trust is currently ${text(trustStatus(active.value).toLowerCase())} at ${text(formatValue(active.value))}. This helps explain when the score drops from a safe range into suspicious behavior.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const baseline = numericOrNull(active.baselineTemperature);
+      const delta = baseline === null ? null : active.value - baseline;
+      side.innerHTML = `
+        <h3>${text(config.title)}</h3>
+        <p>The right block compares the live value against the normal sensor temperature so spikes are easier to spot.</p>
+        <div class="timeline-stat-grid">
+          <div class="timeline-stat">
+            <span>Current temperature</span>
+            <strong>${text(formatValue(active.value, "°C", 1))}</strong>
+            <small>${text(temperatureStatus(delta))}</small>
+          </div>
+          <div class="timeline-stat">
+            <span>Normal temperature</span>
+            <strong>${text(formatValue(baseline, "°C", 1))}</strong>
+            <small>Baseline sensor reading</small>
+          </div>
+          <div class="timeline-stat">
+            <span>Spike amount</span>
+            <strong>${text(delta === null ? "--" : `${delta >= 0 ? "+" : ""}${formatValue(delta, "°C", 1)}`)}</strong>
+            <small>Current minus normal</small>
+          </div>
+          <div class="timeline-stat">
+            <span>Severity</span>
+            <strong>${text(active.severity || "Unknown")}</strong>
+            <small>${text(active.event_type || "No event label")}</small>
+          </div>
+        </div>
+        <div class="timeline-event">
+          <strong>${text(active.event_type || "No event label")}</strong>
+          <p>The timeline shows how temperature moves from the normal ${text(formatValue(baseline, "°C", 1))} baseline to ${text(formatValue(active.value, "°C", 1))}, making unusual injections easier to explain at a glance.</p>
+        </div>
+      `;
+    }
+
+    function updateTimelineHover(canvasId, hoverIndex) {
+      const state = timelineState[canvasId];
+      state.activeIndex = hoverIndex;
+      setTooltip(canvasId, hoverIndex === null ? null : state.points[hoverIndex]);
+      renderTimelineSide(canvasId);
+      drawTimeline(canvasId, state.data, timelineConfigs[canvasId].color, timelineConfigs[canvasId].emptyLabel);
+    }
+
+    function bindTimelineInteractions(canvasId) {
+      const canvas = document.getElementById(canvasId);
+      if (canvas.dataset.bound === "true") return;
+
+      const getHoverIndex = event => {
+        const rect = canvas.getBoundingClientRect();
+        const x = event.clientX - rect.left;
+        const y = event.clientY - rect.top;
+        const state = timelineState[canvasId];
+        let closestIndex = null;
+        let closestDistance = 18;
+
+        state.points.forEach((point, index) => {
+          const distance = Math.hypot(point.x - x, point.y - y);
+          if (distance <= closestDistance) {
+            closestDistance = distance;
+            closestIndex = index;
+          }
+        });
+
+        return closestIndex;
+      };
+
+      canvas.addEventListener("mousemove", event => {
+        updateTimelineHover(canvasId, getHoverIndex(event));
+      });
+      canvas.addEventListener("mouseleave", () => {
+        updateTimelineHover(canvasId, null);
+      });
+      canvas.addEventListener("click", event => {
+        const hoverIndex = getHoverIndex(event);
+        updateTimelineHover(canvasId, timelineState[canvasId].activeIndex === hoverIndex ? null : hoverIndex);
+      });
+
+      canvas.dataset.bound = "true";
+    }
+
+    function drawTimeline(canvasId, data, color, emptyLabel) {
+      const canvas = document.getElementById(canvasId);
+      const parent = canvas.parentElement;
+      const width = Math.max(parent.clientWidth, 240);
+      const height = Math.max(parent.clientHeight, 220);
+      const scale = window.devicePixelRatio || 1;
+
+      canvas.width = Math.floor(width * scale);
+      canvas.height = Math.floor(height * scale);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.scale(scale, scale);
+      ctx.clearRect(0, 0, width, height);
+
+      const styles = getComputedStyle(document.documentElement);
+      const axisColor = styles.getPropertyValue("--line").trim() || "#c8d7ec";
+      const textColor = styles.getPropertyValue("--muted").trim() || "#5f7394";
+      const surfaceColor = styles.getPropertyValue("--surface").trim() || "#ffffff";
+      const tickCount = 4;
+      const padding = { top: 18, right: 18, bottom: 28, left: 42 };
+      const chartWidth = width - padding.left - padding.right;
+      const chartHeight = height - padding.top - padding.bottom;
+
+      ctx.fillStyle = surfaceColor;
+      ctx.fillRect(0, 0, width, height);
+
+      if (!data.length) {
+        timelineState[canvasId].points = [];
+        timelineState[canvasId].data = [];
+        timelineState[canvasId].activeIndex = null;
+        setTooltip(canvasId, null);
+        renderTimelineSide(canvasId);
+        ctx.fillStyle = textColor;
+        ctx.font = "14px Arial";
+        ctx.textAlign = "center";
+        ctx.fillText(emptyLabel, width / 2, height / 2);
+        return;
+      }
+
+      const values = data.map(item => item.value);
+      let min = Math.min(...values);
+      let max = Math.max(...values);
+      if (min === max) {
+        min -= 1;
+        max += 1;
+      }
+      const range = max - min;
+      const paddedMin = Math.max(0, min - range * 0.15);
+      const paddedMax = max + range * 0.15;
+
+      ctx.strokeStyle = axisColor;
+      ctx.lineWidth = 1;
+      ctx.font = "12px Arial";
+      ctx.fillStyle = textColor;
+      ctx.textAlign = "right";
+
+      for (let index = 0; index <= tickCount; index += 1) {
+        const y = padding.top + (chartHeight / tickCount) * index;
+        const tickValue = paddedMax - ((paddedMax - paddedMin) / tickCount) * index;
+        ctx.beginPath();
+        ctx.moveTo(padding.left, y);
+        ctx.lineTo(width - padding.right, y);
+        ctx.stroke();
+        ctx.fillText(tickValue.toFixed(0), padding.left - 8, y + 4);
+      }
+
+      ctx.textAlign = "center";
+      const firstLabel = "Oldest";
+      const lastLabel = "Newest";
+      ctx.fillText(firstLabel, padding.left, height - 8);
+      ctx.fillText(lastLabel, width - padding.right, height - 8);
+
+      const points = data.map((item, index) => {
+        const value = item.value;
+        const ratioX = values.length === 1 ? 0.5 : index / (values.length - 1);
+        const ratioY = (value - paddedMin) / (paddedMax - paddedMin);
+        return {
+          x: padding.left + chartWidth * ratioX,
+          y: padding.top + chartHeight * (1 - ratioY),
+          ...item,
+          value
+        };
+      });
+      timelineState[canvasId].points = points;
+      timelineState[canvasId].data = data;
+      if (
+        timelineState[canvasId].activeIndex !== null &&
+        !points[timelineState[canvasId].activeIndex]
+      ) {
+        timelineState[canvasId].activeIndex = null;
+      }
+
+      const gradient = ctx.createLinearGradient(0, padding.top, 0, padding.top + chartHeight);
+      gradient.addColorStop(0, alpha(color, 0.30));
+      gradient.addColorStop(1, alpha(color, 0.03));
+
+      ctx.beginPath();
+      points.forEach((point, index) => {
+        if (index === 0) ctx.moveTo(point.x, point.y);
+        else ctx.lineTo(point.x, point.y);
+      });
+      ctx.lineTo(points[points.length - 1].x, padding.top + chartHeight);
+      ctx.lineTo(points[0].x, padding.top + chartHeight);
+      ctx.closePath();
+      ctx.fillStyle = gradient;
+      ctx.fill();
+
+      ctx.beginPath();
+      points.forEach((point, index) => {
+        if (index === 0) ctx.moveTo(point.x, point.y);
+        else ctx.lineTo(point.x, point.y);
+      });
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      points.forEach(point => {
+        ctx.beginPath();
+        const isActive = timelineState[canvasId].activeIndex !== null
+          && points[timelineState[canvasId].activeIndex]
+          && points[timelineState[canvasId].activeIndex].timestamp === point.timestamp
+          && points[timelineState[canvasId].activeIndex].value === point.value;
+        ctx.arc(point.x, point.y, isActive ? 6 : 4.2, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+        if (isActive) {
+          ctx.beginPath();
+          ctx.arc(point.x, point.y, 10, 0, Math.PI * 2);
+          ctx.strokeStyle = alpha(color, 0.25);
+          ctx.lineWidth = 4;
+          ctx.stroke();
+        }
+      });
+
+      const activeIndex = timelineState[canvasId].activeIndex;
+      setTooltip(canvasId, activeIndex === null ? null : points[activeIndex]);
+      renderTimelineSide(canvasId);
+    }
+
+    async function refresh() {
+      try {
+        const [health, summary, alerts, timeline, honeypot] = await Promise.all([
+          getJson("/health"),
+          getJson("/summary"),
+          getJson("/alerts?limit=20"),
+          getJson("/timeline?limit=20"),
+          getJson("/honeypot-logs?limit=20")
+        ]);
+
+        document.getElementById("apiStatus").textContent =
+          `Backend: ${health.status}, database: ${health.database}`;
+        document.getElementById("totalAlerts").textContent = summary.total_alerts;
+        document.getElementById("honeypotHits").textContent = summary.honeypot_hits;
+        document.getElementById("avgTrust").textContent = summary.average_trust;
+        document.getElementById("criticalClients").textContent = summary.critical_clients;
+
+        document.getElementById("alertsBody").innerHTML = alerts.map(row => `
+          <tr>
+            <td>${text(row.timestamp)}</td>
+            <td>${text(row.client_ip)}</td>
+            <td>${text(row.event_type)}</td>
+            <td>${text(row.trust_score)}</td>
+            <td><span class="badge ${text(row.severity)}">${text(row.severity)}</span></td>
+            <td>${text(row.action)}</td>
+            <td>${text(row.reason)}</td>
+          </tr>
+        `).join("") || "<tr><td colspan='7'>No alerts yet</td></tr>";
+
+        document.getElementById("honeypotBody").innerHTML = honeypot.map(row => `
+          <tr>
+            <td>${text(row.timestamp)}</td>
+            <td>${text(row.attacker_ip)}</td>
+            <td>${text(row.method)}</td>
+            <td>${text(row.path)}</td>
+            <td>${text(row.payload).slice(0, 140)}</td>
+          </tr>
+        `).join("") || "<tr><td colspan='5'>No honeypot hits yet</td></tr>";
+
+        const timelineOrdered = timeline.slice().reverse();
+        const trustTimeline = timelineOrdered
+          .map(row => {
+            const trustValue = numericOrNull(row.trust_score);
+            if (trustValue === null) return null;
+            return {
+              value: trustValue,
+              timestamp: row.timestamp,
+              event_type: row.event_type,
+              severity: row.severity
+            };
+          })
+          .filter(row => row !== null);
+
+        drawTimeline("trustChart", trustTimeline, "#00897b", "No trust data yet");
+
+        const temperatureTimeline = timelineOrdered
+          .map(row => {
+            const displayedTemperature = temperatureForTimeline(row);
+            if (displayedTemperature === null) return null;
+            return {
+              value: displayedTemperature,
+              baselineTemperature: numericOrNull(row.temperature),
+              submittedTemperature: numericOrNull(row.submitted_temperature),
+              timestamp: row.timestamp,
+              event_type: row.event_type,
+              severity: row.severity
+            };
+          })
+          .filter(row => row !== null);
+
+        drawTimeline("temperatureChart", temperatureTimeline, "#d32f2f", "No temperature data yet");
+
+        document.getElementById("lastUpdated").textContent =
+          `Last updated: ${new Date().toLocaleTimeString()}`;
+      } catch (error) {
+        document.getElementById("apiStatus").textContent = `Backend error: ${error.message}`;
+      }
+    }
+
+    document.getElementById("themeToggle").addEventListener("click", cycleTheme);
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+      if (currentTheme === "system") applyTheme(currentTheme);
+    });
+    window.addEventListener("resize", () => {
+      if (resizeRefreshQueued) return;
+      resizeRefreshQueued = true;
+      window.requestAnimationFrame(() => {
+        resizeRefreshQueued = false;
+        refresh();
+      });
+    });
+    document.querySelectorAll("[data-fullscreen-target]").forEach(button => {
+      button.addEventListener("click", async () => {
+        const panel = document.getElementById(button.dataset.fullscreenTarget);
+        if (!panel) return;
+        const isFullscreen = document.fullscreenElement === panel;
+        if (isFullscreen) {
+          await document.exitFullscreen();
+        } else if (panel.requestFullscreen) {
+          await panel.requestFullscreen();
+        }
+        button.textContent = isFullscreen ? "Fullscreen" : "Exit Fullscreen";
+      });
+    });
+    document.addEventListener("fullscreenchange", () => {
+      document.querySelectorAll("[data-fullscreen-target]").forEach(button => {
+        const panel = document.getElementById(button.dataset.fullscreenTarget);
+        button.textContent = document.fullscreenElement === panel ? "Exit Fullscreen" : "Fullscreen";
+      });
+      refresh();
+    });
+
+    applyTheme(currentTheme);
+    bindTimelineInteractions("trustChart");
+    bindTimelineInteractions("temperatureChart");
+    refresh();
+    setInterval(refresh, 5000);
+  </script>
+</body>
+</html>
