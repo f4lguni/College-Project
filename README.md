@@ -210,6 +210,17 @@ Deception:
 ```text
 The honeypot captures attacker payloads without exposing the real IoT node.
 ```
+## Screenshots & Outputs
+- Dashboard
+<img width="1888" height="910" alt="Screenshot 2026-04-21 202343" src="https://github.com/user-attachments/assets/324acb2b-0556-4da2-b9dc-ce1e1403ad7b" />
+<img width="1880" height="630" alt="Screenshot 2026-04-21 202323" src="https://github.com/user-attachments/assets/fd117c46-2c74-461c-a86e-4c0ed6a9e3a9" />
+
+- IDS Web Interface
+<img width="998" height="479" alt="Screenshot 2026-04-21 201038" src="https://github.com/user-attachments/assets/cdde1abf-1c23-4006-84c3-4a6b9376dc30" />
+
+- Honeypot Login Page
+<img width="961" height="595" alt="Screenshot 2026-04-21 201013" src="https://github.com/user-attachments/assets/80ede6b2-e159-4358-bc38-6ee237302c9c" />
+
 
 ## 10. Practical Limitations
 
