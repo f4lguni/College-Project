@@ -230,3 +230,8 @@ This project uses lightweight rule-based detection instead of heavy machine lear
 HTTPS is not enabled because certificate handling is difficult in a local ESP32 AP demo.
 The system is designed for prototype, lab, and educational IoT security demonstrations.
 ```
+
+## Contributors 
+
+> Vinay Kumar
+> Falguni Pal
